@@ -1,0 +1,41 @@
+name: Build Phone Mod
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Inspect and extract project
+        run: |
+          unzip -l Phone-mod-project.zip
+          mkdir -p project
+          unzip -q Phone-mod-project.zip -d project
+          find project -maxdepth 5 -type f | sort
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build mod
+        run: |
+          cd project
+          if [ -f gradlew ]; then chmod +x gradlew; ./gradlew build --no-daemon
+          elif [ -f build.gradle ] || [ -f build.gradle.kts ]; then gradle build --no-daemon
+          else echo "No Gradle build file found in Phone-mod-project.zip"; exit 1
+          fi
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: phone-mod-jar
+          path: project/**/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 30
